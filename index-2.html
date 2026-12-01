@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1KSL Command Center — Dashboard Pengawasan Kebun Sei Silau</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#090d16',
+                        panel: '#111827',
+                        card: '#161f30',
+                        accent: '#10b981',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #090d16; color: #f1f5f9; }
+        .bento-card {
+            background: linear-gradient(145deg, rgba(22, 31, 48, 0.92), rgba(15, 23, 42, 0.96));
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 18px;
+            box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .bento-card:hover { border-color: rgba(16, 185, 129, 0.35); }
+        .chip-btn { transition: all 0.18s ease; }
+        .chip-btn.active {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            border-color: #34d399;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+            font-weight: 600;
+        }
+        .tab-btn.active {
+            background-color: #10b981;
+            color: #06281e;
+            font-weight: 700;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Glass Bar -->
+    <header class="sticky top-0 z-40 backdrop-blur-xl bg-slate-950/80 border-b border-slate-800/80 px-6 py-3.5">
+        <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="relative flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-mono font-bold text-base">
+                    1KSL
+                    <span class="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base md:text-lg font-bold tracking-tight text-white">PENGAWASAN ANGGARAN & KINERJA</h1>
+                        <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">2026</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Kebun Sei Silau — Monitoring Produksi, Cash Cost, Laba Rugi & Permintaan Anggaran</p>
+                </div>
+            </div>
+
+            <!-- View Switcher Tabs -->
+            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs text-slate-300 transition">
+                    Ringkasan & Tren
+                </button>
+                <button onclick="switchTab('anggaran')" id="tab-anggaran" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs text-slate-300 transition">
+                    Pengawasan & Permintaan
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container: Konten Utama di Kiri + Panel Slicer di Kanan -->
+    <div class="max-w-[1680px] w-full mx-auto flex-1 p-5 flex flex-col xl:flex-row gap-5">
+
+        <!-- KONTEN UTAMA (SEBELAH KIRI) -->
+        <main class="flex-1 min-w-0 space-y-5">
+
+            <!-- KPI Bento Strip -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+                <!-- KPI 1 -->
+                <div class="bento-card p-5 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Produksi Bulan Ini</p>
+                            <h2 id="kpi-prod-bln" class="text-2xl font-extrabold font-mono text-white mt-1.5">0 Ton</h2>
+                        </div>
+                        <span class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-mono">PROD</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Akumulasi Sd. Bulan</span>
+                        <span id="kpi-prod-sd" class="font-mono font-semibold text-emerald-400">0 Ton</span>
+                    </div>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="bento-card p-5 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Cash Cost Bulan Ini</p>
+                            <h2 id="kpi-cc-bln" class="text-2xl font-extrabold font-mono text-white mt-1.5">Rp 0 Jt</h2>
+                        </div>
+                        <span class="p-2 rounded-lg bg-sky-500/10 text-sky-400 text-xs font-mono">COST</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Akumulasi Sd. Bulan</span>
+                        <span id="kpi-cc-sd" class="font-mono font-semibold text-sky-400">Rp 0 Jt</span>
+                    </div>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="bento-card p-5 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Laba / Rugi Bulan Ini</p>
+                            <h2 id="kpi-lr-bln" class="text-2xl font-extrabold font-mono text-white mt-1.5">Rp 0 Jt</h2>
+                        </div>
+                        <span class="p-2 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-mono">P&L</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Akumulasi Sd. Bulan</span>
+                        <span id="kpi-lr-sd" class="font-mono font-semibold text-amber-300">Rp 0 Jt</span>
+                    </div>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="bento-card p-5 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400">Sisa Anggaran Barang & Jasa</p>
+                            <h2 id="kpi-sisa-ang" class="text-2xl font-extrabold font-mono text-white mt-1.5">Rp 0 M</h2>
+                        </div>
+                        <span id="kpi-over-badge" class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[11px] font-mono">0 Over</span>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Total Pagu 2026</span>
+                        <span id="kpi-pagu-tot" class="font-mono font-semibold text-slate-200">Rp 0 M</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW 1: OVERVIEW & TREN -->
+            <div id="view-overview" class="space-y-5">
+                <div class="grid grid-cols-1 2xl:grid-cols-12 gap-5">
+                    <!-- Main Combo Chart (7 cols) -->
+                    <div class="bento-card p-5 2xl:col-span-7">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Tren Produksi (Bar) & Cash Cost (Line)</h3>
+                                <p class="text-xs text-slate-400">Perbandingan pergerakan bulanan sepanjang tahun 2026</p>
+                            </div>
+                            <span id="chart-badge-1" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400">Karet</span>
+                        </div>
+                        <div class="h-72">
+                            <canvas id="comboChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Profit / Loss Chart (5 cols) -->
+                    <div class="bento-card p-5 2xl:col-span-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Tren Laba / Rugi Bulanan (Juta Rp)</h3>
+                                <p class="text-xs text-slate-400">Indikator performa keuangan bulanan</p>
+                            </div>
+                            <span class="text-xs font-mono text-slate-400">Jan–Des</span>
+                        </div>
+                        <div class="h-72">
+                            <canvas id="lrChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Summary Table of Monthly Trend -->
+                <div class="bento-card p-5 overflow-x-auto">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-white">Matriks Tren Bulanan 2026</h3>
+                        <span class="text-xs text-slate-400">Klik baris atau Slicer kanan untuk menyorot bulan</span>
+                    </div>
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400 uppercase font-mono">
+                                <th class="py-2.5 px-3">Bulan</th>
+                                <th class="py-2.5 px-3 text-right">Produksi (Ton)</th>
+                                <th class="py-2.5 px-3 text-right">Cash Cost (Jt)</th>
+                                <th class="py-2.5 px-3 text-right">Laba / Rugi (Jt)</th>
+                                <th class="py-2.5 px-3 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tren-table-body" class="divide-y divide-slate-800/60 font-mono"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW 2: PENGAWASAN ANGGARAN & DATA PERMINTAAN -->
+            <div id="view-anggaran" class="hidden space-y-5">
+                <!-- Tabel Pengawasan Anggaran -->
+                <div class="bento-card p-5 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Pengawasan Anggaran Barang & Jasa (Sheet: Pengawasan)</h3>
+                            <p class="text-xs text-slate-400">Pagu Anggaran 2026, Permintaan Sd. Bulan Ini, Sisa Anggaran & Status</p>
+                        </div>
+                        <input type="text" id="search-anggaran" oninput="renderAnggaranTable()" placeholder="Cari Cost Element / Uraian..."
+                            class="bg-slate-900/90 border border-slate-700 text-xs text-white rounded-xl px-3.5 py-2 w-64 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900/90 text-slate-300 uppercase font-mono border-b border-slate-800">
+                                <th class="py-3 px-3">Kelompok</th>
+                                <th class="py-3 px-3">Cost Element</th>
+                                <th class="py-3 px-3">Uraian Pekerjaan</th>
+                                <th class="py-3 px-3 text-right">Anggaran (Rp)</th>
+                                <th class="py-3 px-3 text-right">Permintaan Sd. (Rp)</th>
+                                <th class="py-3 px-3 text-right">Sisa (Rp)</th>
+                                <th class="py-3 px-3 text-center">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="anggaran-table-body" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+
+                <!-- Tabel Data Permintaan -->
+                <div class="bento-card p-5 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Daftar Permintaan Pemakaian Anggaran (Sheet: Data_Permintaan)</h3>
+                            <p class="text-xs text-slate-400">Rincian nomor permintaan, objek pekerjaan, PIC & nilai rupiah</p>
+                        </div>
+                        <span id="permintaan-count" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">0 item</span>
+                    </div>
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900/90 text-slate-300 uppercase font-mono border-b border-slate-800">
+                                <th class="py-2.5 px-3">No. PP</th>
+                                <th class="py-2.5 px-3">Tanggal</th>
+                                <th class="py-2.5 px-3">Kategori</th>
+                                <th class="py-2.5 px-3">Objek Pekerjaan</th>
+                                <th class="py-2.5 px-3">PIC</th>
+                                <th class="py-2.5 px-3 text-right">Nilai (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="permintaan-table-body" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- PANEL SLICER DI SEBELAH KANAN -->
+        <aside class="w-full xl:w-80 shrink-0">
+            <div class="bento-card p-5 xl:sticky xl:top-20 space-y-6 border-t-2 border-t-emerald-500">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-white">Slicer Control (Kanan)</h2>
+                    </div>
+                    <button onclick="resetAllSlicers()" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 underline">
+                        Reset
+                    </button>
+                </div>
+
+                <!-- Slicer 1: Budidaya -->
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+                        Budidaya / Komoditas
+                    </label>
+                    <div class="grid grid-cols-1 gap-2" id="slicer-budidaya">
+                        <button onclick="setBudidaya('Karet')" data-val="Karet" class="chip-btn active px-3.5 py-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs text-left flex items-center justify-between">
+                            <span>Karet</span>
+                            <span class="font-mono text-[10px] opacity-80">KR</span>
+                        </button>
+                        <button onclick="setBudidaya('Sawit')" data-val="Sawit" class="chip-btn px-3.5 py-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs text-left flex items-center justify-between">
+                            <span>Kelapa Sawit</span>
+                            <span class="font-mono text-[10px] opacity-80">KS</span>
+                        </button>
+                        <button onclick="setBudidaya('PPK')" data-val="PPK" class="chip-btn px-3.5 py-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs text-left flex items-center justify-between">
+                            <span>Pabrik Pengolahan Karet</span>
+                            <span class="font-mono text-[10px] opacity-80">PPK</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slicer 2: Bulan -->
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+                        Periode Bulan (2026)
+                    </label>
+                    <div class="grid grid-cols-3 gap-2" id="slicer-bulan"></div>
+                </div>
+
+                <!-- Slicer 3: Filter Status Anggaran -->
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+                        Status Anggaran
+                    </label>
+                    <div class="flex flex-wrap gap-1.5" id="slicer-status">
+                        <button onclick="setStatusFilter('ALL')" data-st="ALL" class="chip-btn active px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Semua</button>
+                        <button onclick="setStatusFilter('Over Budget')" data-st="Over Budget" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Over Budget</button>
+                        <button onclick="setStatusFilter('Process')" data-st="Process" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">Process</button>
+                        <button onclick="setStatusFilter('No Request')" data-st="No Request" class="chip-btn px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/70 text-[11px]">No Request</button>
+                    </div>
+                </div>
+
+                <!-- Active Selection Summary -->
+                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs space-y-1">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Filter Aktif</div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Komoditas:</span>
+                        <span id="summary-crop" class="font-mono font-semibold text-emerald-400">Karet</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Bulan:</span>
+                        <span id="summary-month" class="font-mono font-semibold text-white">Okt 2026</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Status:</span>
+                        <span id="summary-status" class="font-mono font-semibold text-sky-400">Semua</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        const TREN_DATA = [{"bulan": "Jan", "prod_sawit": 2829.66, "prod_karet": 152.089, "prod_ppk": 221.424, "cc_sawit": 3604.6364501745197, "cc_karet": 3331.8141463610878, "cc_ppk": 575.2577600000001, "cc_total": 7511.708356535608, "lr_sawit": 4708.271849999999, "lr_karet": 627.786123, "lr_total": 5336.057972999999}, {"bulan": "Feb", "prod_sawit": 2756.1, "prod_karet": 114.005, "prod_ppk": 141.513, "cc_sawit": 3927.509759436903, "cc_karet": 3773.257021591151, "cc_ppk": 543.7157119999999, "cc_total": 8244.482493028054, "lr_sawit": 3975.3176439999997, "lr_karet": 74.414784, "lr_total": 4049.732428}, {"bulan": "Mar", "prod_sawit": 2799.33, "prod_karet": 58.507, "prod_ppk": 43.924, "cc_sawit": 4378.734748111272, "cc_karet": 3671.7132992654842, "cc_ppk": 398.27480800000006, "cc_total": 8448.722855376756, "lr_sawit": 4010.066256999999, "lr_karet": -1042.974617, "lr_total": 2967.0916399999987}, {"bulan": "Apr", "prod_sawit": 3311.44, "prod_karet": 65.394, "prod_ppk": 47.432, "cc_sawit": 6701.843708866738, "cc_karet": 2748.270867802317, "cc_ppk": 307.98081099999996, "cc_total": 9758.095387669055, "lr_sawit": 4564.062323, "lr_karet": -1559.2570930000002, "lr_total": 3004.80523}, {"bulan": "Mei", "prod_sawit": 3437.77, "prod_karet": 81.163, "prod_ppk": 60.851, "cc_sawit": 5308.565738141798, "cc_karet": 2820.824918715866, "cc_ppk": 314.943193, "cc_total": 8444.333849857663, "lr_sawit": 6194.538439000001, "lr_karet": -1109.5352409999998, "lr_total": 5085.003198000001}, {"bulan": "Jun", "prod_sawit": 3929.9, "prod_karet": 111.084, "prod_ppk": 81.039, "cc_sawit": 5789.458494974933, "cc_karet": 3469.3334564429792, "cc_ppk": 363.81839, "cc_total": 9622.610341417912, "lr_sawit": 7699.424450000004, "lr_karet": -593.551416, "lr_total": 7105.873034000004}, {"bulan": "Jul", "prod_sawit": 4236.6, "prod_karet": 118.977, "prod_ppk": 88.247, "cc_sawit": 4550.114437276266, "cc_karet": 2793.920956693109, "cc_ppk": 343.257382, "cc_total": 7687.292775969374, "lr_sawit": 5452.369026999996, "lr_karet": 297.33011700000003, "lr_total": 5749.6991439999965}, {"bulan": "Ags", "prod_sawit": 4379.98, "prod_karet": 119.827, "prod_ppk": 177.161, "cc_sawit": 4675.916094598114, "cc_karet": 3553.4224828845922, "cc_ppk": 550.596895, "cc_total": 8779.935472482706, "lr_sawit": 13702.553725999996, "lr_karet": 1092.347125, "lr_total": 14794.900850999997}, {"bulan": "Sep", "prod_sawit": 4430.56, "prod_karet": 111.487, "prod_ppk": 149.777, "cc_sawit": 7343.283671419456, "cc_karet": 4062.788741392353, "cc_ppk": 898.8861389999998, "cc_total": 12304.95855181181, "lr_sawit": 14113.870754000005, "lr_karet": 1211.102308, "lr_total": 15324.973062000005}, {"bulan": "Okt", "prod_sawit": 4711.89, "prod_karet": 96.737, "prod_ppk": 119.168, "cc_sawit": 4649.070661000001, "cc_karet": 2775.285397147828, "cc_ppk": 382.33342100000004, "cc_total": 7806.689479147829, "lr_sawit": 11559.241222999999, "lr_karet": -263.69529911079593, "lr_total": 11295.545923889204}, {"bulan": "Nop", "prod_sawit": 0.0, "prod_karet": 0.0, "prod_ppk": 0.0, "cc_sawit": 0.0, "cc_karet": 0.0, "cc_ppk": 0.0, "cc_total": 0.0, "lr_sawit": 0.0, "lr_karet": 0.0, "lr_total": 0.0}, {"bulan": "Des", "prod_sawit": 0.0, "prod_karet": 0.0, "prod_ppk": 0.0, "cc_sawit": 0.0, "cc_karet": 0.0, "cc_ppk": 0.0, "cc_total": 0.0, "lr_sawit": 0.0, "lr_karet": 0.0, "lr_total": 0.0}];
+
+        const ANGGARAN_DATA = [{"group": "Tanaman Menghasilkan Karet", "ce": "90021010KR", "uraian": "kr.Gaji dan Tunj. Kary. Pimpinan", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Tanaman Menghasilkan Karet", "ce": "90021013KR", "uraian": "kr.Pemel. Tan. Menghasilkan", "anggaran": 1871897000.0, "sd_permintaan": 485486162.31, "sisa": 1386410837.69, "status": "Process"}, {"group": "Tanaman Menghasilkan Karet", "ce": "90021011KR", "uraian": "kr.Pemupukan", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Tanaman Menghasilkan Karet", "ce": "90021012KR", "uraian": "kr.Panen", "anggaran": 4584322000.0, "sd_permintaan": 4759455314.0, "sisa": -175133314.0, "status": "Over Budget"}, {"group": "Tanaman Menghasilkan Karet", "ce": "90021014KR", "uraian": "kr.Pengangkutan ke Pabrik", "anggaran": 1286603000.0, "sd_permintaan": 1008153000.0, "sisa": 278450000.0, "status": "Process"}, {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021010KS", "uraian": "ks.Gaji dan Tunj. Kary. Pimpinan", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021013KS", "uraian": "ks.Pemel. Tan. Menghasilkan", "anggaran": 8984705000.0, "sd_permintaan": 2607064432.88, "sisa": 6377640567.12, "status": "Process"}, {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021011KS", "uraian": "ks.Pemupukan", "anggaran": 30326451000.0, "sd_permintaan": 27692188145.876, "sisa": 2634262854.1240005, "status": "Process"}, {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021012KS", "uraian": "ks.Panen", "anggaran": 522208000.0, "sd_permintaan": 4907199.0, "sisa": 517300801.0, "status": "Process"}, {"group": "Tanaman Menghasilkan Kelapa Sawit", "ce": "90021014KS", "uraian": "ks.Pengangkutan ke Pabrik", "anggaran": 3154770000.0, "sd_permintaan": 2681555000.0, "sisa": 473215000.0, "status": "Process"}, {"group": "Beban Overhead", "ce": "90021020", "uraian": "ov.Gaji dan Tunj. Sosial Kary. Pimpinan", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Overhead", "ce": "90021036", "uraian": "ov.Gaji dan Tunj. Sosial Kary. Pelaksana", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Overhead", "ce": "90021023", "uraian": "ov.Perjalanan & Penginapan dalam Kebun", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Overhead", "ce": "90021032", "uraian": "ov.Beban Pemel. bangunan rumah", "anggaran": 365410000.0, "sd_permintaan": 18631917.0, "sisa": 346778083.0, "status": "Process"}, {"group": "Beban Overhead", "ce": "90021025", "uraian": "ov.Beban Pemel. bangunan Perusahaan", "anggaran": 292359000.0, "sd_permintaan": 112110148.0, "sisa": 180248852.0, "status": "Process"}, {"group": "Beban Overhead", "ce": "0", "uraian": "ov.Pemel. mesin/ Instansi", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Overhead", "ce": "90021027", "uraian": "ov.Pemel. Jalan, Jembatan & Saluran Air", "anggaran": 132868000.0, "sd_permintaan": 0.0, "sisa": 132868000.0, "status": "Process"}, {"group": "Beban Overhead", "ce": "90021034", "uraian": "ov.Pemel. Perleng. pertanian & Pabrik", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Overhead", "ce": "0", "uraian": "ov.Pemak. Inventaris Pertanian dan Pabrik", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Overhead", "ce": "90021022", "uraian": "ov.Pajak, Restribusi dan PBB", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Overhead", "ce": "90021037", "uraian": "ov.Beban Asuransi", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Overhead", "ce": "90021021", "uraian": "ov.Beban Keamanan dan Pam Swakarsa", "anggaran": 720958000.0, "sd_permintaan": 0.0, "sisa": 720958000.0, "status": "Process"}, {"group": "Beban Overhead", "ce": "90021024", "uraian": "ov.Beban Penerangan", "anggaran": 391720000.0, "sd_permintaan": 17359136.0, "sisa": 374360864.0, "status": "Process"}, {"group": "Beban Overhead", "ce": "0", "uraian": "ov.Beban Persediaan Air", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}, {"group": "Beban Administrasi Umum", "ce": "AU07", "uraian": "ad.Honorarium", "anggaran": 0.0, "sd_permintaan": 0.0, "sisa": 0.0, "status": "No Request"}];
+
+        const PERMINTAAN_DATA = [{"no": 1, "ce": "90021013KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-11-18", "objek": "Rehabilitasi Jalan TM Kelapa Sawit dengan Batu Pitrun dan Alat Berat Tahun 2026", "no_pp": "PPAB/35/2026", "nilai": 947569202.0, "pic": "Teknik", "status": "Aman"}, {"no": 2, "ce": "90021011KS", "kategori": "TM Kelapa Sawit", "tanggal": "2025-12-01", "objek": "Sewa Alat Spreader Untuk Menabur Pupuk di TM K.Sawit Tahun 2026", "no_pp": "PPAB/66/2026", "nilai": 141599214.0, "pic": "Teknik", "status": "Aman"}, {"no": 3, "ce": "90021013KS", "kategori": "TM Kelapa Sawit", "tanggal": "2026-03-10", "objek": "Sewa Alat Berat Excavator Untuk Pembuatan Parit di TM Kelapa Sawit 1KSL tahun 2026", "no_pp": "PPAB/76/2026", "nilai": 120238830.0, "pic": "Teknik", "status": "Aman"}, {"no": 4, "ce": "AU26", "kategori": "Admi. Umum", "tanggal": "2026-06-23", "objek": "Kalibrasi/Terra Ulang Timbangan, Flow Meter Minyak dan Air", "no_pp": "P4T/01/2026", "nilai": 21905850.0, "pic": "Teknik", "status": "Aman"}, {"no": 5, "ce": "51100601", "kategori": "Pabrik Karet", "tanggal": "2026-09-28", "objek": "Penggantian Spare Part Mesin Listrik Deutz 100 KVA", "no_pp": "P4T/02/2026", "nilai": 33519170.0, "pic": "Teknik", "status": "Aman"}, {"no": 6, "ce": "90021024", "kategori": "Overhead", "tanggal": "2026-01-13", "objek": "KEBUTUHAN PENERANGAN JALAN DAN GUDANG MATERIAL 1KSL", "no_pp": "DPBB/26/2026", "nilai": 3878806.0, "pic": "ATU", "status": "Aman"}, {"no": 7, "ce": "90021025", "kategori": "Overhead", "tanggal": "2026-01-13", "objek": "KEBUTUHAN PEMBUATAN PALANG PORTAL AREAL AFDELING V 1KSL", "no_pp": "DPBB/25/2026", "nilai": 23371161.0, "pic": "ATU", "status": "Aman"}, {"no": 8, "ce": "90021025", "kategori": "Overhead", "tanggal": "2026-01-13", "objek": "KEBUTUHAN PEMBUATAN RUMAH TIMBANG LATEK TPH 19 AFDELING VIII 1KSL", "no_pp": "DPBB/23/2026", "nilai": 4898763.0, "pic": "ATU", "status": "Aman"}, {"no": 9, "ce": "90021025", "kategori": "Overhead", "tanggal": "2026-01-13", "objek": "KEBUTUHAN ESTETIKA PAGAR KANTOR KEBUN & PLANK AFD. IV KEBUN SEI SILAU", "no_pp": "DPBB/22/2026", "nilai": 4014648.0, "pic": "ATU", "status": "Aman"}, {"no": 10, "ce": "AU53", "kategori": "Admi. Umum", "tanggal": "2026-02-12", "objek": "KEBUTUHAN PERLENGKAPAN RAMADHAN 1447 H/2026 M", "no_pp": "DPBB/28/2026", "nilai": 44700871.0, "pic": "ATU", "status": "Aman"}, {"no": 11, "ce": "AU54", "kategori": "Admi. Umum", "tanggal": "2026-02-12", "objek": "KEBUTUHAN PEMAKAIAN PERLENGKAPAN ALAT TULIS KANTOR", "no_pp": "DPBB/29/2026", "nilai": 7298528.0, "pic": "ATU", "status": "Aman"}, {"no": 12, "ce": "90021012KR", "kategori": "TM Karet", "tanggal": "2026-02-12", "objek": "KEBUTUHAN (ALAT STIMULANSIA & ALAT UKUR LATEK)", "no_pp": "DPBB/30/2026", "nilai": 1638338.0, "pic": "ATU", "status": "Aman"}, {"no": 13, "ce": "90021025", "kategori": "Overhead", "tanggal": "2026-02-12", "objek": "KEBUTUHAN PEMELIHARAAN BANGUNAN PERUSAHAAN KEBUN SEI SILAU", "no_pp": "DPBB/31/2026", "nilai": 6380946.0, "pic": "ATU", "status": "Aman"}, {"no": 14, "ce": "51100061", "kategori": "Pabrik Karet", "tanggal": "2026-02-12", "objek": "KEBUTUHAN PPK (COATING BALE & KEBERSIHAN PPK SEI SILAU)", "no_pp": "DPBB/32/2026", "nilai": 2261292.0, "pic": "ATU", "status": "Aman"}, {"no": 15, "ce": "51100601", "kategori": "Pabrik Karet", "tanggal": "2026-03-09", "objek": "KEBUTUHAN FLOW METER AIR U/SUMUR BOR NO: 02/2021 PPK 1KSL", "no_pp": "DPBB/34/2026", "nilai": 2930400.0, "pic": "ATU", "status": "Aman"}, {"no": 16, "ce": "90021032", "kategori": "Overhead", "tanggal": "2026-03-09", "objek": "KEBUTUHAN PERBAIKAN RUMAH KARPEL & RUMAH HUJAN", "no_pp": "DPBB/33/2026", "nilai": 3122097.0, "pic": "ATU", "status": "Aman"}, {"no": 17, "ce": "AU54", "kategori": "Admi. Umum", "tanggal": "2026-03-09", "objek": "KEBUTUHAN PEMAKAIAN PERLENGKAPAN ALAT TULIS KANTOR", "no_pp": "DPBB/36/2026", "nilai": 3432231.0, "pic": "ATU", "status": "Aman"}, {"no": 18, "ce": "90021013KS", "kategori": "TM. Kelapa Sawit", "tanggal": "2026-03-09", "objek": "KEBUTUHAN UNTUK TANDA BATAS AREAL TM KS AFD IV 1KSL", "no_pp": "DPBB/35/2026", "nilai": 1001220.0, "pic": "ATU", "status": "Aman"}, {"no": 19, "ce": "AU54", "kategori": "Admi. Umum", "tanggal": "2026-04-10", "objek": "KEBUTUHAN PEMAKAIAN PERLENGKAPAN ALAT TULIS KANTOR", "no_pp": "DPBB/39/2026", "nilai": 5216723.0, "pic": "ATU", "status": "Aman"}, {"no": 20, "ce": "90021025", "kategori": "Overhead", "tanggal": "2026-04-10", "objek": "KEBUTUHAN PEMELIHARAAN BANGUNAN PERUSAHAAN", "no_pp": "DPBB/40/2026", "nilai": 473000.0, "pic": "ATU", "status": "Aman"}];
+
+        let state = {
+            crop: 'Karet',
+            monthIdx: 9, // Okt
+            status: 'ALL',
+            tab: 'overview'
+        };
+
+        let comboChartInstance = null;
+        let lrChartInstance = null;
+
+        const fmtNum = (n, dec = 2) => n.toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        const fmtRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+        const fmtM = (n) => 'Rp ' + (n / 1e9).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M';
+
+        function buildMonthSlicer() {
+            const box = document.getElementById('slicer-bulan');
+            box.innerHTML = TREN_DATA.map((d, idx) => `
+                <button onclick="setMonth(${idx})" data-m="${idx}"
+                    class="chip-btn ${idx === state.monthIdx ? 'active' : ''} py-2 px-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-xs font-mono text-center">
+                    ${d.bulan}
+                </button>
+            `).join('');
+        }
+
+        function setBudidaya(crop) {
+            state.crop = crop;
+            document.querySelectorAll('#slicer-budidaya .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.val === crop));
+            refreshAll();
+        }
+
+        function setMonth(idx) {
+            state.monthIdx = idx;
+            document.querySelectorAll('#slicer-bulan .chip-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            refreshAll();
+        }
+
+        function setStatusFilter(st) {
+            state.status = st;
+            document.querySelectorAll('#slicer-status .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.st === st));
+            refreshAll();
+        }
+
+        function resetAllSlicers() {
+            state.crop = 'Karet';
+            state.monthIdx = 9;
+            state.status = 'ALL';
+            document.querySelectorAll('#slicer-budidaya .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.val === 'Karet'));
+            document.querySelectorAll('#slicer-bulan .chip-btn').forEach((b, i) => b.classList.toggle('active', i === 9));
+            document.querySelectorAll('#slicer-status .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.st === 'ALL'));
+            refreshAll();
+        }
+
+        function switchTab(tabName) {
+            state.tab = tabName;
+            document.getElementById('tab-overview').classList.toggle('active', tabName === 'overview');
+            document.getElementById('tab-anggaran').classList.toggle('active', tabName === 'anggaran');
+            document.getElementById('view-overview').classList.toggle('hidden', tabName !== 'overview');
+            document.getElementById('view-anggaran').classList.toggle('hidden', tabName !== 'anggaran');
+        }
+
+        function getSeriesByCrop() {
+            const key = state.crop.toLowerCase();
+            return TREN_DATA.map(r => ({
+                bulan: r.bulan,
+                prod: r[`prod_${key}`] ?? 0,
+                cc: r[`cc_${key}`] ?? 0,
+                lr: key === 'ppk' ? 0 : (r[`lr_${key}`] ?? 0)
+            }));
+        }
+
+        function refreshAll() {
+            const series = getSeriesByCrop();
+            const cur = series[state.monthIdx];
+            const cumSlice = series.slice(0, state.monthIdx + 1);
+
+            const prodSd = cumSlice.reduce((s, x) => s + x.prod, 0);
+            const ccSd = cumSlice.reduce((s, x) => s + x.cc, 0);
+            const lrSd = cumSlice.reduce((s, x) => s + x.lr, 0);
+
+            // Update Slicer Summary
+            document.getElementById('summary-crop').innerText = state.crop;
+            document.getElementById('summary-month').innerText = `${cur.bulan} 2026`;
+            document.getElementById('summary-status').innerText = state.status === 'ALL' ? 'Semua' : state.status;
+            document.getElementById('chart-badge-1').innerText = state.crop;
+
+            // Update KPIs
+            document.getElementById('kpi-prod-bln').innerText = `${fmtNum(cur.prod)} Ton`;
+            document.getElementById('kpi-prod-sd').innerText = `${fmtNum(prodSd)} Ton`;
+
+            document.getElementById('kpi-cc-bln').innerText = `Rp ${fmtNum(cur.cc)} Jt`;
+            document.getElementById('kpi-cc-sd').innerText = `Rp ${fmtNum(ccSd)} Jt`;
+
+            const lrBlnEl = document.getElementById('kpi-lr-bln');
+            lrBlnEl.innerText = `Rp ${fmtNum(cur.lr)} Jt`;
+            lrBlnEl.className = `text-2xl font-extrabold font-mono mt-1.5 ${cur.lr >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('kpi-lr-sd').innerText = `Rp ${fmtNum(lrSd)} Jt`;
+
+            // Anggaran KPI
+            const totPagu = ANGGARAN_DATA.reduce((s, r) => s + r.anggaran, 0);
+            const totSisa = ANGGARAN_DATA.reduce((s, r) => s + r.sisa, 0);
+            const overCount = ANGGARAN_DATA.filter(r => r.status === 'Over Budget').length;
+            document.getElementById('kpi-sisa-ang').innerText = fmtM(totSisa);
+            document.getElementById('kpi-pagu-tot').innerText = fmtM(totPagu);
+            document.getElementById('kpi-over-badge').innerText = `${overCount} Over`;
+
+            renderTrenTable(series);
+            renderCharts(series);
+            renderAnggaranTable();
+            renderPermintaanTable();
+        }
+
+        function renderTrenTable(series) {
+            const tb = document.getElementById('tren-table-body');
+            tb.innerHTML = series.map((r, idx) => {
+                const isSelected = idx === state.monthIdx;
+                const lrColor = r.lr < 0 ? 'text-rose-400' : 'text-emerald-400';
+                return `
+                    <tr onclick="setMonth(${idx})" class="cursor-pointer transition ${isSelected ? 'bg-emerald-500/15 text-white' : 'hover:bg-slate-800/40 text-slate-300'}">
+                        <td class="py-2 px-3 font-bold">${r.bulan} 2026</td>
+                        <td class="py-2 px-3 text-right">${fmtNum(r.prod)}</td>
+                        <td class="py-2 px-3 text-right">${fmtNum(r.cc)}</td>
+                        <td class="py-2 px-3 text-right font-semibold ${lrColor}">${fmtNum(r.lr)}</td>
+                        <td class="py-2 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] ${isSelected ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'}">
+                                ${isSelected ? 'Aktif' : (r.prod > 0 ? 'Tercatat' : 'Kosong')}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderCharts(series) {
+            const labels = series.map(x => x.bulan);
+            const prodVals = series.map(x => x.prod);
+            const ccVals = series.map(x => x.cc);
+            const lrVals = series.map(x => x.lr);
+
+            if (comboChartInstance) comboChartInstance.destroy();
+            comboChartInstance = new Chart(document.getElementById('comboChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: `Produksi ${state.crop} (Ton)`,
+                            data: prodVals,
+                            backgroundColor: labels.map((_, i) => i === state.monthIdx ? '#10b981' : 'rgba(16, 185, 129, 0.35)'),
+                            borderRadius: 6,
+                            yAxisID: 'y'
+                        },
+                        {
+                            type: 'line',
+                            label: 'Cash Cost (Juta Rp)',
+                            data: ccVals,
+                            borderColor: '#38bdf8',
+                            backgroundColor: '#38bdf8',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            pointRadius: 3,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                        y: { position: 'left', ticks: { color: '#6ee7b7' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                        y1: { position: 'right', ticks: { color: '#7dd3fc' }, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+
+            if (lrChartInstance) lrChartInstance.destroy();
+            lrChartInstance = new Chart(document.getElementById('lrChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Laba / Rugi (Juta Rp)',
+                        data: lrVals,
+                        backgroundColor: lrVals.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)'),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.08)' } }
+                    }
+                }
+            });
+        }
+
+        function renderAnggaranTable() {
+            const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
+            const filtered = ANGGARAN_DATA.filter(r => {
+                const matchStatus = state.status === 'ALL' || r.status === state.status;
+                const matchText = !q || r.ce.toLowerCase().includes(q) || r.uraian.toLowerCase().includes(q) || r.group.toLowerCase().includes(q);
+                return matchStatus && matchText;
+            });
+
+            const tb = document.getElementById('anggaran-table-body');
+            tb.innerHTML = filtered.map(r => {
+                let badge = 'bg-slate-800 text-slate-400';
+                if (r.status === 'Over Budget') badge = 'bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold';
+                if (r.status === 'Process') badge = 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 px-3 text-slate-400">${r.group}</td>
+                        <td class="py-2.5 px-3 font-mono text-emerald-300">${r.ce}</td>
+                        <td class="py-2.5 px-3 font-medium text-white">${r.uraian}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${fmtRp(r.anggaran)}</td>
+                        <td class="py-2.5 px-3 text-right font-mono">${fmtRp(r.sd_permintaan)}</td>
+                        <td class="py-2.5 px-3 text-right font-mono font-semibold ${r.sisa < 0 ? 'text-rose-400' : 'text-slate-200'}">${fmtRp(r.sisa)}</td>
+                        <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] ${badge}">${r.status}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderPermintaanTable() {
+            const q = (document.getElementById('search-anggaran')?.value || '').toLowerCase();
+            const filtered = PERMINTAAN_DATA.filter(r => {
+                if (!q) return true;
+                return r.objek.toLowerCase().includes(q) || r.kategori.toLowerCase().includes(q) || r.no_pp.toLowerCase().includes(q);
+            });
+
+            document.getElementById('permintaan-count').innerText = `${filtered.length} item`;
+            const tb = document.getElementById('permintaan-table-body');
+            tb.innerHTML = filtered.map(r => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-2.5 px-3 font-mono text-sky-300">${r.no_pp}</td>
+                    <td class="py-2.5 px-3 font-mono text-slate-400">${r.tanggal}</td>
+                    <td class="py-2.5 px-3 text-slate-300">${r.kategori}</td>
+                    <td class="py-2.5 px-3 text-white max-w-md truncate" title="${r.objek}">${r.objek}</td>
+                    <td class="py-2.5 px-3 font-mono text-slate-400">${r.pic}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-300">${fmtRp(r.nilai)}</td>
+                </tr>
+            `).join('');
+        }
+
+        buildMonthSlicer();
+        refreshAll();
+    </script>
+</body>
+</html>
